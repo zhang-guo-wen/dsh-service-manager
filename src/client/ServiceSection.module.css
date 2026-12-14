@@ -339,20 +339,80 @@
   overflow-wrap: anywhere;
 }
 
-.targets {
-  list-style: disc;
-  margin: 0;
-  padding-left: 18px;
-  max-height: 160px;
-  overflow: auto;
+.batchTotal {
+  margin: 0 0 6px;
   color: var(--dsw-alias-label-secondary);
   font: var(--dsw-font-xxs-12);
 }
 
-.targets li {
+/* The force flag is hard-wired for a batch stop, so the consequence is always
+ * stated before the target list rather than buried below a long one. */
+.forceHint {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-state-warn-label);
+  font: var(--dsw-font-xxs-12);
+  overflow-wrap: anywhere;
+}
+
+.stopGroups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stopGroup {
+  padding-left: 10px;
+  border-left: 2px solid var(--dsw-alias-border-l2);
+}
+
+.stopWorkspace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xxs-12);
+  font-weight: 600;
+}
+
+.stopServices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stopService {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stopName {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.stopStatus {
+  flex-shrink: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
 }
 
 .candidates {

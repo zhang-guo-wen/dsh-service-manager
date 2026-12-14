@@ -2,6 +2,8 @@ import type { ServiceView } from '../types.ts'
 
 export interface SessionGroup { session: string; services: ServiceView[]; running: number; ended: number }
 export interface WorkspaceGroup { project: string; sessions: SessionGroup[]; count: number; ended: number }
+/** Running services a batch stop will target, grouped by their workspace. */
+export interface StopTargetGroup { project: string; label: string; services: ServiceView[] }
 export interface GroupOptions {
   /** Include records the host no longer reports as running. */
   includeEnded?: boolean
@@ -96,6 +98,19 @@ export function groupServices(services: readonly ServiceView[], options: GroupOp
 /** Show the directory name; the full registered path remains in the tooltip. */
 export function projectLabel(project: string, fallback: string): string {
   return project.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || project || fallback
+}
+
+/**
+ * The confirmation list of a batch stop: only running services, grouped by
+ * workspace. Ended, unknown and reused records are never part of the request,
+ * so they must not appear here either.
+ */
+export function stopTargetGroups(services: readonly ServiceView[], fallback: string): StopTargetGroup[] {
+  return groupServices(services).map(group => ({
+    project: group.project,
+    label: projectLabel(group.project, fallback),
+    services: group.sessions.flatMap(session => session.services),
+  }))
 }
 
 const isIdentity = (value: string): boolean => sessionIdentity.test(value) || bareSessionIdentity.test(value)

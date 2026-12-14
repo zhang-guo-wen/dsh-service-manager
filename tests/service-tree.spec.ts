@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ServiceView } from '../src/types.ts'
-import { groupServices, sessionLabel, sessionTargetId } from '../src/client/service-tree.ts'
+import { groupServices, sessionLabel, sessionTargetId, stopTargetGroups } from '../src/client/service-tree.ts'
 
 const session = 'session-4b8de650-ce90-484b-bacf-63c1d926ecef'
 const legacySession = 'ea3ab92f-b004-4a8d-b62e-a4ccd2ae1145'
@@ -104,4 +104,18 @@ describe('session navigation targets', () => {
     'refuses the user-written or partial label %s', value => {
       expect(sessionTargetId(value)).toBeUndefined()
     })
+})
+
+describe('batch stop targets', () => {
+  it('groups running services by workspace and never lists ended records', () => {
+    const groups = stopTargetGroups([
+      row('a', 'C:/work/demo'),
+      row('done-a', 'C:/work/demo', session, 'stopped'),
+      row('b', 'C:/work/other'),
+      row('done-b', 'C:/work/other', session, 'stopped'),
+    ], 'No workspace')
+    expect(groups.map(group => [group.label, group.services.map(service => service.record.id)]))
+      .toEqual([['demo', ['a']], ['other', ['b']]])
+    expect(groups.map(group => group.project)).toEqual(['C:/work/demo', 'C:/work/other'])
+  })
 })

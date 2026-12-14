@@ -135,7 +135,11 @@ describe('shipped client bundle', () => {
     render(createElement(section.Component, { ...section.options.inject(), t: translate }))
     await screen.findByText('Vite server')
     fireEvent.click(screen.getByRole('button', { name: zh.stopAll }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: zh.stopAll })).getByRole('button', { name: zh.stopAll }))
+    const dialog = within(screen.getByRole('dialog', { name: zh.stopAll }))
+    // The shipped page states the batch force consequence before the confirm.
+    expect(dialog.getByText(zh.stopTargetsForceHint)).toBeTruthy()
+    expect(dialog.getByText(translate('stopTargetsTotal', { count: 2, workspaces: 1 }))).toBeTruthy()
+    fireEvent.click(dialog.getByRole('button', { name: zh.stopAll }))
     await vi.waitFor(() => expect(remote.stopServices).toHaveBeenCalledExactlyOnceWith({ ids: [service.record.id, 'second'], force: true }))
   })
 })

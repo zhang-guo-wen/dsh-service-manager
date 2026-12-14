@@ -440,6 +440,46 @@ describe('stop all', () => {
     await screen.findByText(zh.empty)
   })
 
+  it('lists only running targets grouped by workspace and states the force consequence', async () => {
+    const f = fixture([
+      row('a', 'Alpha', 'C:/work/demo', liveSession),
+      row('done-a', 'Alpha finished', 'C:/work/demo', liveSession, 'stopped'),
+      row('b', 'Beta', 'C:/work/other', liveSession),
+      row('done-b', 'Beta finished', 'C:/work/other', liveSession, 'stopped'),
+    ])
+    render(<ServiceSection {...f.props} />)
+    await screen.findByText('Alpha')
+    fireEvent.click(screen.getByRole('button', { name: zh.stopAll }))
+
+    const dialog = within(screen.getByRole('dialog', { name: zh.stopAll }))
+    expect(dialog.getByText(translate('stopTargetsTotal', { count: 2, workspaces: 2 }))).toBeTruthy()
+    expect(dialog.getByText(zh.stopTargetsForceHint)).toBeTruthy()
+    // Ended records are outside the request, so they must not be listed as targets.
+    expect(dialog.queryByText('Alpha finished')).toBeNull()
+    expect(dialog.queryByText('Beta finished')).toBeNull()
+
+    const groups = dialog.getByRole('list', { name: zh.stopTargetsTitle }).querySelectorAll('[data-stop-workspace]')
+    expect(groups).toHaveLength(2)
+    const first = within(groups[0] as HTMLElement)
+    expect(first.getByText('demo')).toBeTruthy()
+    expect(first.getByText('Alpha')).toBeTruthy()
+    expect(first.getByText(zh.running)).toBeTruthy()
+    const second = within(groups[1] as HTMLElement)
+    expect(second.getByText('other')).toBeTruthy()
+    expect(second.getByText('Beta')).toBeTruthy()
+    expect(second.getByText(zh.running)).toBeTruthy()
+
+    // Cancelling still sends nothing.
+    expect(f.face.stop).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: zh.cancel }))
+    expect(f.face.stop).not.toHaveBeenCalled()
+
+    // What the reader checked is exactly what the confirmation sends.
+    fireEvent.click(screen.getByRole('button', { name: zh.stopAll }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: zh.stopAll })).getByRole('button', { name: zh.stopAll }))
+    await waitFor(() => expect(f.face.stop).toHaveBeenCalledExactlyOnceWith({ ids: ['a', 'b'], force: true }))
+  })
+
   it('cancels without stopping anything', async () => {
     const f = fixture()
     render(<ServiceSection {...f.props} />)
