@@ -53,3 +53,11 @@ kind: "package-reference"
 - 未在真实 Windows 服务/容器上验证「停止前核对进程创建身份与完整容器 ID」的对端行为。
 
 ---
+
+## 2026-12-14 A08 修复的拉取与维护
+
+- 分支/提交：`fix/a08-confirm-scope`，`a7c83eb`（已合入 `main`）。
+- 上游 PR：zhang-guo-wen/dsh-service-manager#2（fork `xizais/dsh-service-manager:main` → 上游 `main`）。
+- 拉取：`git fetch https://github.com/xizais/dsh-service-manager.git main && git merge a7c83eb`；或 `gh pr checkout 2`。
+- 验证：`pnpm test`（14 文件 / 118 用例）；两工作区各 1 运行项 + 1 已结束项时，确认弹窗应「共 3 个服务，分布在 2 个工作区」且已结束项不出现。
+- 维护提醒：强停文案必须跟随 `record.tree` 语义（仅进程树登记项带子进程），不要写成无条件终止子进程。

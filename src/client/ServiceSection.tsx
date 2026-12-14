@@ -3,7 +3,7 @@ import { Button, Modal, StateDot, Tag, Toast, relativeTime } from '@deepseek-ai/
 import type { RelativeTimeUnit, StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ActionResult, ListCandidatesResult, ListResult, MutationResult, RegisterRequest, RemoveRequest, ServiceCandidate, ServiceView, StopRequest } from '../types.ts'
-import { groupServices, projectLabel, sessionLabel, sessionTargetId } from './service-tree.ts'
+import { groupServices, projectLabel, sessionLabel, sessionTargetId, stopTargetGroups, type StopTargetGroup } from './service-tree.ts'
 import css from './ServiceSection.module.css'
 
 export interface ServiceFace {
@@ -50,6 +50,33 @@ const STATUS_DOT: Record<ServiceView['status'], StateDotState> = {
 function describeFailures(failures: readonly ActionResult[], names: ReadonlyMap<string, string>): string {
   const shown = failures.slice(0, 3).map(row => `${names.get(row.id) ?? row.id}: ${row.message}`)
   return failures.length > shown.length ? `${shown.join('; ')} …` : shown.join('; ')
+}
+
+/** The batch-stop confirmation body: the running targets, grouped by workspace. */
+function StopTargets({ groups, total, forceHint, t }: {
+  groups: readonly StopTargetGroup[]
+  total: string
+  forceHint: string
+  t: ServiceSectionProps['t']
+}) {
+  return <>
+    <p className={css.batchTotal}>{total}</p>
+    <p className={css.forceHint}>{forceHint}</p>
+    <ul className={css.stopGroups} aria-label={t('stopTargetsTitle')}>
+      {groups.map(group => <li key={group.project} className={css.stopGroup} data-stop-workspace={group.project}>
+        <p className={css.stopWorkspace} title={group.project}>
+          <span className={css.groupLabel}>{group.label}</span>
+          <span className={css.count}>{group.services.length}</span>
+        </p>
+        <ul className={css.stopServices} aria-label={group.label}>
+          {group.services.map(service => <li key={service.record.id} className={css.stopService}>
+            <strong className={css.stopName} title={service.record.name}>{service.record.name}</strong>
+            <span className={css.stopStatus}>{t(service.status)}</span>
+          </li>)}
+        </ul>
+      </li>)}
+    </ul>
+  </>
 }
 
 export function ServiceSection({ list, stop, remove, candidates, claim, openSession, sessionTitles, subscribeSessions, close, t }: ServiceSectionProps) {
@@ -120,6 +147,12 @@ export function ServiceSection({ list, stop, remove, candidates, claim, openSess
   // Stop-all reads the full status list, so a hidden ended row never enters a batch.
   const runningServices = data.services.filter(service => service.status === 'running')
   const legacyServices = runningServices.filter(service => service.legacy)
+  // The same set `confirmAll` sends, grouped for the reader to check before confirming.
+  const stopGroups = stopTargetGroups(runningServices, t('unassignedWorkspace'))
+  // Reuse the full grouping so a legacy label keeps the workspace alias the tree shows.
+  const legacyGroups = stopGroups
+    .map(group => ({ ...group, services: group.services.filter(service => service.legacy) }))
+    .filter(group => group.services.length > 0)
   // Relative buckets come from the host; the words stay in this dictionary.
   const now = Date.now()
   const trackedAt = (createdAt: string): string => {
@@ -357,7 +390,8 @@ export function ServiceSection({ list, stop, remove, candidates, claim, openSess
         <Button variant="outline" size="sm" disabled={busy} onClick={() => setStoppingAll(false)} data-modal-autofocus>{t('cancel')}</Button>
         <Button variant="primary" size="sm" disabled={busy} onClick={() => { void confirmAll() }}>{pending?.kind === 'stopAll' ? t('busy') : t('stopAll')}</Button>
       </div>}>
-      <ul className={css.targets}>{runningServices.map(service => <li key={service.record.id} title={service.record.name}>{service.record.name}</li>)}</ul>
+      <StopTargets groups={stopGroups} total={t('stopTargetsTotal', { count: runningServices.length, workspaces: stopGroups.length })}
+        forceHint={t('stopTargetsForceHint')} t={t} />
       {actionError && <p className={css.error} role="alert">
         <span>{actionError} {t('dialogRetryHint')}</span>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => { void confirmAll() }}>{t('retry')}</Button>
@@ -369,7 +403,8 @@ export function ServiceSection({ list, stop, remove, candidates, claim, openSess
         <Button variant="outline" size="sm" disabled={busy} onClick={() => setStoppingLegacy(false)} data-modal-autofocus>{t('cancel')}</Button>
         <Button variant="primary" size="sm" disabled={busy} onClick={() => { void confirmLegacy() }}>{pending?.kind === 'stopLegacy' ? t('busy') : t('stopLegacy')}</Button>
       </div>}>
-      <ul className={css.targets}>{legacyServices.map(service => <li key={service.record.id} title={service.record.name}>{service.record.name}</li>)}</ul>
+      <StopTargets groups={legacyGroups} total={t('stopTargetsTotal', { count: legacyServices.length, workspaces: legacyGroups.length })}
+        forceHint={t('stopTargetsForceHint')} t={t} />
       {actionError && <p className={css.error} role="alert">
         <span>{actionError} {t('dialogRetryHint')}</span>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => { void confirmLegacy() }}>{t('retry')}</Button>
